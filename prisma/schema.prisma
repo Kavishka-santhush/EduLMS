@@ -1,0 +1,261 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String?
+  role          UserRole  @default(STUDENT)
+  studentId     String?   @unique
+  department    String?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  coursesCreated Course[] @relation("CourseCreator")
+  enrollments    Enrollment[]
+  submissions    Submission[]
+  grades         Grade[]
+  forumPosts     ForumPost[]
+  notifications  Notification[]
+
+  @@map("users")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  code        String   @unique
+  description String?
+  credits     Int      @default(3)
+  semester    String
+  year        Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  creatorId   String
+  creator     User     @relation("CourseCreator", fields: [creatorId], references: [id])
+  enrollments Enrollment[]
+  assignments Assignment[]
+  materials   CourseMaterial[]
+  forums      DiscussionForum[]
+  events      CalendarEvent[]
+
+  @@map("courses")
+}
+
+model Enrollment {
+  id         String   @id @default(cuid())
+  enrolledAt DateTime @default(now())
+  status     EnrollmentStatus @default(ACTIVE)
+  grade      String?  // Final grade (A, B, C, D, F)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  userId  String
+  user    User    @relation(fields: [userId], references: [id])
+  courseId String
+  course  Course  @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model Assignment {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime
+  maxPoints   Int      @default(100)
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id])
+  submissions Submission[]
+  grades    Grade[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id          String   @id @default(cuid())
+  content     String?
+  fileUrl     String?
+  submittedAt DateTime @default(now())
+  isLate      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  assignmentId String
+  assignment  Assignment @relation(fields: [assignmentId], references: [id])
+  grade       Grade?
+
+  @@unique([userId, assignmentId])
+  @@map("submissions")
+}
+
+model Grade {
+  id        String   @id @default(cuid())
+  score     Float
+  feedback  String?
+  gradedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  assignmentId String
+  assignment  Assignment @relation(fields: [assignmentId], references: [id])
+  submissionId String?   @unique
+  submission  Submission? @relation(fields: [submissionId], references: [id])
+
+  @@unique([userId, assignmentId])
+  @@map("grades")
+}
+
+model CourseMaterial {
+  id          String   @id @default(cuid())
+  title       String
+  type        MaterialType
+  content     String?
+  fileUrl     String?
+  videoUrl    String?
+  isPublished Boolean  @default(false)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id])
+
+  @@map("course_materials")
+}
+
+model DiscussionForum {
+  id        String   @id @default(cuid())
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  courseId String
+  course   Course     @relation(fields: [courseId], references: [id])
+  posts    ForumPost[]
+
+  @@unique([courseId])
+  @@map("discussion_forums")
+}
+
+model ForumPost {
+  id        String   @id @default(cuid())
+  title     String?
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  authorId    String
+  author      User           @relation(fields: [authorId], references: [id])
+  forumId     String
+  forum       DiscussionForum @relation(fields: [forumId], references: [id])
+  parentId    String?
+  parent      ForumPost?     @relation("ForumPostReplies", fields: [parentId], references: [id])
+  replies     ForumPost[]    @relation("ForumPostReplies")
+
+  @@map("forum_posts")
+}
+
+model CalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  type        EventType
+  location    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id])
+
+  @@map("calendar_events")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  type      NotificationType
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+// Enums
+enum UserRole {
+  STUDENT
+  PROFESSOR
+  ADMIN
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+  WITHDRAWN
+}
+
+enum MaterialType {
+  DOCUMENT
+  VIDEO
+  LINK
+  QUIZ
+}
+
+enum EventType {
+  LECTURE
+  LAB
+  EXAM
+  DEADLINE
+  EVENT
+}
+
+enum NotificationType {
+  ASSIGNMENT_DUE
+  GRADE_POSTED
+  COURSE_ANNOUNCEMENT
+  FORUM_REPLY
+  SYSTEM
+}

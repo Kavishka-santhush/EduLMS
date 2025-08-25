@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+import { Toaster } from "@/components/ui/toaster";
+import { AuthProvider } from "@/contexts/auth-context";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "EduLMS - University Learning Management System",
+  description: "Modern Learning Management System for universities with course management, assignments, grading, and collaboration tools.",
+  keywords: ["LMS", "Education", "University", "Learning Management", "Courses", "Assignments"],
+  authors: [{ name: "EduLMS Team" }],
+  openGraph: {
+    title: "EduLMS - University Learning Management System",
+    description: "Modern Learning Management System for universities",
+    url: "https://edulms.example.com",
+    siteName: "EduLMS",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EduLMS - University Learning Management System",
+    description: "Modern Learning Management System for universities",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+      >
+        <AuthProvider>
+          {children}
+          <Toaster />
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}
